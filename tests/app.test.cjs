@@ -5,6 +5,68 @@ const E=require("../web/growth.js");
 const Share=require("../web/transfer.js");
 const Programs=require("../web/catalog.js");
 
+test("末轮冲刺可选任意队员，四人共 16 种组合都只允许勾选者满压",()=>{
+  for(let mask=0;mask<16;mask++){
+    const o=E.setDate(E.initial(),14);o.sim.finalRush=true;o.p=[81,81,81,81];
+    for(const i of E.I)o.sim.people[i].rushAllowed=!!(mask&E.bits[i]);
+    const plan=E.plan(o),z=plan[0];
+    assert.equal(E.canRush(o),mask!==0);
+    assert.equal(E.fullMask(z.day),mask);assert.equal(z.L|z.T,mask);assert.equal(z.L&z.T,0);
+    assert.equal(E.allowed(o.p,4,E.canRush(o),o),E.num[mask]);
+    assert(E.valid(E.lock(o,plan)));
+    for(const i of E.I){
+      assert.equal(E.canRushFor(o,i),!!(mask&E.bits[i]));
+      assert.equal(z.day[i],E.canRushFor(o,i)?100:51);
+      assert.equal(E.canAct(100,4,true,o,i),false);
+    }
+    o.sim.finalRush=false;assert.deepEqual(E.plan(o)[0].day,[51,51,51,51]);
+    o.sim.finalRush=true;o.day=8;assert.deepEqual(E.plan(o)[0].day,[51,51,51,51]);
+  }
+});
+test("个人满压许可校验手动安排、直播主持人、个人压力和行动前约会",()=>{
+  const o=E.setDate(E.initial(),14);o.sim.finalRush=true;o.p=[81,81,81,81];
+  o.sim.people[0].rushAllowed=false;o.sim.limit=1;o.sim.shows=[{...E.card(1),host:0}];
+  assert.equal(E.options(o).length,0);assert.equal(E.plan(o)[0].L,0);
+  o.sim.people[0].rushAllowed=true;
+  assert.equal(E.options(o).length,1);assert.equal(E.plan(o)[0].L,1);
+  Object.assign(o.sim.people[0],{liveCost:15,trainCost:25});
+  o.pins[0]=5;o.p[0]=84;assert.equal(E.plan(o)[0].day[0],100);
+  o.p[0]=85;assert.equal(E.plan(o),null);assert.equal(E.forecastAction(o,0,5),null);
+  o.p[0]=60;o.sim.people[0].rushAllowed=false;
+  assert.equal(E.plan(o),null);assert.match(E.rules(o).why,/未勾选允许满压/);
+  assert.equal(o.pins[0],5);o.date=true;o.pick=0;o.before=false;
+  assert.equal(E.plan(o),null);o.before=true;assert.equal(E.plan(o)[0].day[0],80);
+  o.ban[0]=1;assert.equal(E.plan(o),null);
+});
+test("两种预排都尊重个人许可，未获准者因事件满压仍记录实压和禁训",()=>{
+  for(const fullRound of [false,true]){
+    const o=E.setLength(E.initial(),4);
+    Object.assign(o.sim,{rounds:1,finalRush:true,fullRound});o.k=o.nextK=3;o.p=[81,81,81,81];
+    o.sim.people.forEach((p,i)=>p.rushAllowed=i===1);
+    const plans=E.plan(o);assert.equal(plans.length,fullRound?4:2);
+    assert.deepEqual(plans[0].day,[51,100,51,51]);
+    for(const z of plans)assert.equal(E.fullMask(z.day)&13,0);
+    const night=E.lock(o,plans);night.eve.actual[0]=100;
+    const restored=Share.decode(Share.encode(night,E),E),after=E.plan(restored);
+    assert.deepEqual(after[0].ban,[2,2,0,0]);
+    for(const z of after)assert.equal(E.fullMask(z.day)&13,0);
+    const next=E.advance(restored,after[0]);
+    assert.deepEqual(E.I.map(i=>E.canRushFor(next,i)),[false,true,false,false]);
+    assert.equal(E.plan(next)[0].T&3,0);
+  }
+});
+test("旧进度沿用全员许可，个人选择跟随队员换位和转移，错误权限不能导入",()=>{
+  const o=E.setDate(E.initial(),14);o.sim.finalRush=true;
+  const old=Share.decode(Buffer.from(JSON.stringify(o)).toString("base64url"),E);
+  assert(E.I.every(i=>E.canRushFor(old,i)));
+  old.sim.people[1].rushAllowed=false;E.remap(old,[1,3,2,0]);E.setLeader(old,0,2);
+  const s=Share.decode(Share.encode(old,E),E);
+  assert.deepEqual(E.I.map(i=>E.canRushFor(s,i)),[false,true,true,true]);
+  assert.equal(E.person("新队员",s.sim).rushAllowed,false);
+  assert.equal(E.clearRoster(s,false).sim.finalRush,false);
+  s.sim.people[0].rushAllowed="false";assert(!E.valid(s));
+});
+
 test("直播、训练和情绪管理按人取值，沿用旧进度并支持零值、换位和进度转移",()=>{
   const o=E.initial();
   assert.deepEqual([E.liveCost(o,0),E.trainCost(o,0),E.relief(o,0)],[20,30,56]);

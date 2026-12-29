@@ -63,7 +63,7 @@ function makeDataUI({E,$,esc,readState,commit,go,reset,note}){
      const missing=E.I.filter(i=>!sequence.includes(i));
      E.remap(draft,sequence.map(i=>i<0?missing.shift():i));
      const old=E.team(draft);
-     s.people=E.examples.map((nm,i)=>{const j=old.indexOf(nm);const row=j<0?E.person(nm):E.copy(s.people[j]);row.skill=E.samples[i].slice();return row});
+     s.people=E.examples.map((nm,i)=>{const j=old.indexOf(nm);const row=j<0?E.person(nm,s):E.copy(s.people[j]);row.skill=E.samples[i].slice();return row});
      draft.notes=E.examples.map(v=>draft.notes?.[old.indexOf(v)]||"");draft.team=E.examples.slice();index=0;profile();
      msg("已载入东爱璃、早稻叽、雪糕、塔菲及示例点数。已在队的角色保留各自数据，保存后生效。");
    };

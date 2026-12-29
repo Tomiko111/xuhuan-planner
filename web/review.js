@@ -209,7 +209,7 @@ function screenshotInput({E,$,readState,commit,open,note,trainingTarget,fromEdit
     if(!$("preservePins").checked)fresh.pins=E.automatic();
     for(const a of rows){
       const i=a.slot,j=old.findIndex(n=>canon(n)===canon(a.name));
-      const person=j<0?E.person(canon(a.name)):E.copy(source.sim.people[j]);
+      const person=j<0?E.person(canon(a.name),source.sim):E.copy(source.sim.people[j]);
       person.v=a.v;person.skill=a.skill.slice();person.earned=[0,0,0];s.people[i]=person;fresh.p[i]=a.p;
       if(j<0&&fresh.daily)fresh.daily[i]=[0,0,0];
       fresh.notes[i]=j<0?"":source.notes?.[j]||"";

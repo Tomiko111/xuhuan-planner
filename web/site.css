@@ -102,6 +102,22 @@ footer{flex-wrap:wrap;align-items:center}
 .rushPanel>span{margin-left:auto;color:var(--muted);font-size:.87rem}
 .rushPanel p,.forecast .roundCap{font-size:.89rem;line-height:1.6;overflow-wrap:anywhere;margin:0}
 .rushPanel p{color:#d5e0eb;flex:0 0 100%}
+#rushMembers{flex:0 0 100%;min-width:0;border-top:1px solid #31504f;padding:6px 0 2px}
+.rushTools{display:flex;align-items:center;gap:8px;font-size:.89rem;margin-bottom:5px;flex-wrap:wrap}
+#rushCount{margin-right:auto;color:#b3d4ce}
+.rushTools button{min-height:32px;padding:3px 6px;font-weight:600;color:var(--green)}
+.rushTools button:enabled:hover{text-decoration:underline;text-underline-offset:3px}
+#rushChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#rushChoices label{background:#111e26;border:1px solid #3a5259;color:#c6d2e1;border-radius:8px;padding:8px 10px;min-height:42px;font-size:.93rem;gap:8px}
+#rushChoices label.chosen{background:#204441;border-color:#438177;color:#beffed}
+#rushChoices label.locked{cursor:default}
+#rushChoices input{flex:none;width:17px;height:17px}
+#rushChoices input:disabled{cursor:default}
+#rushChoices span{overflow-wrap:anywhere}
+@media(max-width:650px),(min-width:921px) and (max-width:1000px){
+ #rushChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #rushChoices label{padding:8px;font-size:.89rem}
+}
 .forecast .roundCap{color:var(--amber);margin-top:9px}
 @media(max-width:480px){
  .rushPanel{padding:10px 12px}

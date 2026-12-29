@@ -70,11 +70,14 @@ const Growth=(base=>{
   const next=total===null?null:thresholds.find(([n,p])=>p>total);
   return {total,reached:reached?.[0]??null,next:next?.[0]??null,gap:next?next[1]-total:null};
  }
- const person=name=>{
+ const person=(name,sim)=>{
   const ix=examples.indexOf(name==="塔菲"?"永雏塔菲":name==="东爱璃Lovely"?"东爱璃":name);
-  return {focus:"will",star:null,skill:ix<0?[null,null,null,null]:samples[ix].slice(),v:nil(),t:rates(),earned:zeros()};
+  const profile={focus:"will",star:null,skill:ix<0?[null,null,null,null]:samples[ix].slice(),v:nil(),t:rates(),earned:zeros()};
+  // Replacing a teammate must not silently expand a restricted selection.
+  if(sim?.people?.some(p=>p.rushAllowed===false))profile.rushAllowed=false;
+  return profile;
  };
- const blank=names=>({rounds:5,liveCost:20,trainCost:30,daysPerRound:2,fullRound:false,finalRush:false,considerGroup:false,considerCup:false,limit:3,people:names.map(person),fans:null,pts:null,chips:null,fanAdd:0,ptAdd:0,
+ const blank=names=>({rounds:5,liveCost:20,trainCost:30,daysPerRound:2,fullRound:false,finalRush:false,considerGroup:false,considerCup:false,limit:3,people:names.map(name=>person(name)),fans:null,pts:null,chips:null,fanAdd:0,ptAdd:0,
    goal:goal(),purchases:0,owned:null,sense:null,slots:null,capacity:36,shows:[],last:[],selected:-1,compact:false,boardSeen:false});
  function initial(){
   const o=base.initial();o.cores=[0,1];o.team=examples.slice();o.sim=blank(o.team);o.logicBonus=0;o.date=false;o.pick=-1;o.before=true;return o;
@@ -128,7 +131,7 @@ const Growth=(base=>{
    fresh.talk=o.talk;fresh.nextTalk=fromStart?o.talk:o.nextTalk;
    fresh.before=o.before!==false;
    for(const k of ["rounds","liveCost","trainCost","daysPerRound","fullRound","considerGroup","considerCup","limit","compact"])s[k]=prior[k];
-   s.finalRush=!fromStart&&prior.finalRush===true;
+   s.finalRush=!fromStart&&prior.finalRush===true&&prior.people.every(p=>p.rushAllowed!==false);
    s.boardSeen=!!prior.boardSeen;
    if(!fromStart){
      for(const k of ["day","k","s","w","logicBonus","g","nextK"])fresh[k]=o[k];
@@ -183,7 +186,8 @@ const Growth=(base=>{
     (s.daysPerRound===undefined||range(s.daysPerRound,1,99))&&
     pressureAmount(s.liveCost)&&pressureAmount(s.trainCost)&&
     [s.fullRound,s.finalRush,s.considerGroup,s.considerCup].every(v=>v===undefined||typeof v==="boolean")&&
-    vec(s.people,4,p=>p&&[p.liveCost,p.trainCost,p.relief].every(pressureAmount)&&(p.focus===undefined||modesById.has(p.focus))&&(p.star===null||range(p.star,1,5))&&vec(p.skill,4,x=>x===null||range(x,0,9999))&&vec(p.v,3,may)&&vec(p.earned,3,signed)&&vec(p.t,3,r=>vec(r,3)))&&
+    vec(s.people,4,p=>p&&(p.rushAllowed===undefined||typeof p.rushAllowed==="boolean")&&
+      [p.liveCost,p.trainCost,p.relief].every(pressureAmount)&&(p.focus===undefined||modesById.has(p.focus))&&(p.star===null||range(p.star,1,5))&&vec(p.skill,4,x=>x===null||range(x,0,9999))&&vec(p.v,3,may)&&vec(p.earned,3,signed)&&vec(p.t,3,r=>vec(r,3)))&&
     [s.fans,s.pts,s.chips,g.fans,g.chips,g.value].every(may)&&numeric(s.fanAdd)&&numeric(s.ptAdd)&&
     range(g.count,1,4)&&["person","total","mean","cards","owned"].includes(g.type)&&str(g.grade,16)&&(g.met===null||range(g.met,0,4))&&
     [s.purchases,s.owned,s.sense,s.slots,s.capacity,g.cards].every(x=>x===undefined||may(x))&&
@@ -292,7 +296,8 @@ const Growth=(base=>{
   const a=base.rules(o),s=o.sim;
   if(a.why||o.phase)return a;
   if(!a.size){
-    a.offReason=o.noStream?"今天已手动关闭直播，下一养成日恢复自动排班。":a.fixed?"按当前手动安排和压力，没有可参播的队员。" :base.canRush(o)?"全员行动前已满压，今天安排休息。":"全员参播后压力都会达到或超过 100。";
+    a.offReason=o.noStream?"今天已手动关闭直播，下一养成日恢复自动排班。":a.fixed?"按当前手动安排和压力，没有可参播的队员。" :
+     o.p.every(v=>v>=100)?"全员行动前已满压，今天安排休息。":"按当前压力和满压限制，没有能参播的队员。";
     return a;
   }
   if(!s?.shows.length)return a;

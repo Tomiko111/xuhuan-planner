@@ -101,8 +101,16 @@
       <section class="panel result">
         <div class="row heading"><h2 data-icon="group" id="dayhead"><span>今日安排</span></h2><span id="safety"></span></div>
         <div id="rushPanel" class="rushPanel" hidden>
-          <label><input type="checkbox" id="finalRush" aria-describedby="rushHint"><b>末轮冲刺</b></label>
+          <label><input type="checkbox" id="finalRush" aria-controls="rushMembers" aria-describedby="rushHint"><b>末轮冲刺</b></label>
           <span id="rushStage"></span>
+          <div id="rushMembers" role="group" aria-labelledby="rushLabel" hidden>
+            <div class="rushTools">
+              <strong id="rushLabel">允许满压</strong><span id="rushCount"></span>
+              <button type="button" id="rushAll" aria-label="全选允许满压的队员">全选</button>
+              <button type="button" id="rushNone" aria-label="清空允许满压的队员">清空</button>
+            </div>
+            <div id="rushChoices"></div>
+          </div>
           <p id="rushHint" aria-live="polite"></p>
         </div>
         <div id="status" role="alert" hidden></div>
@@ -184,8 +192,9 @@
         <p>每人每天最多参播和训练各一次。直播默认加 20、训练默认加 30，可在「今日安排」统一调整或为队员单独填写。休息仍减 30，休息时不参播也不训练。白天结束后可以校正实际压力。</p>
         <p>情绪管理按所选队员的减压值结算，默认每人 56。勾选后可比较夜聊大会或奇迹杯，每晚只选一项。夜聊大会全员减 10，实际抽中的一人再减 15。奇迹杯胜利仅 MVP 减 70，失败仅 SVP 减 50。压力最低为 0。</p>
         <p>发生随机事件后，优先保留下次直播和核心训练机会，再比较可训练人数、最高压力与总压力。抽取结果揭晓前，夜聊大会仅按保底减压推荐。禁训默认按两个自然日计算，比赛日也计入，可在队员设置里校正。</p>
-        <p>「末轮冲刺」默认关闭。先直播，再训练。常规排班的行动后压力必须低于 100。冲刺时只有最后一项工作可以满压，直播后已满压就不能再训练。已有禁训仍然有效。</p>
-        <p>先扣除行动前约会的减压，再按个人压力值判断。常规排班的加练上限为 99 减直播压力和训练压力，冲刺时为 99 减直播压力。已满 100 时只能休息。</p>
+        <p>「末轮冲刺」默认关闭。开启后，在「允许满压」勾选队员。只有勾选的人本轮最后一项行动可满压，未勾选者白天压力必须低于 100。清空名单后全队严格控压。</p>
+        <p>先直播，再训练。直播后已满压就不能再训练，已有禁训仍然有效。</p>
+        <p>先扣除行动前约会的减压，再按个人压力值判断。常规排班的加练上限为 99 减直播压力和训练压力，允许满压时为 99 减直播压力。已满 100 时只能休息。</p>
         <p>末轮提前满压后，接下来两个自然日不能训练。行动后约会或夜间减压不会清除已触发的禁训。最后一个养成日满压不影响收官比赛，赛后关卡结束，无需为下一轮保留压力。</p>
         <p>每名核心可分别设置「训练属性倾向」。单项比较该属性的实际增量。双项按（主项 × 2 ＋ 副项）÷ 3 比较，三项取平均值。每名核心权重相同，双核的加权增量相加。分数只用于推荐，实际三项属性分别照常结算。</p>
         <p>辅助优先选择感知增量最高的训练。队员切回核心时恢复自己的倾向。若感知尚未达标，核心也可能改选能补足缺口的项目。手动安排、禁训和压力限制优先。</p>
