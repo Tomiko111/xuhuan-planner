@@ -77,7 +77,7 @@ const Growth=(base=>{
   if(sim?.people?.some(p=>p.rushAllowed===false))profile.rushAllowed=false;
   return profile;
  };
- const blank=names=>({rounds:5,liveCost:20,trainCost:30,daysPerRound:2,fullRound:false,finalRush:false,considerGroup:false,considerCup:false,limit:3,people:names.map(name=>person(name)),fans:null,pts:null,chips:null,fanAdd:0,ptAdd:0,
+ const blank=names=>({rounds:5,liveCost:20,trainCost:30,daysPerRound:2,fullRound:false,finalRush:false,considerGroup:false,groupExtra:base.defaultGroupExtra,considerCup:false,limit:3,people:names.map(name=>person(name)),fans:null,pts:null,chips:null,fanAdd:0,ptAdd:0,
    goal:goal(),purchases:0,owned:null,sense:null,slots:null,capacity:36,shows:[],last:[],selected:-1,compact:false,boardSeen:false});
  function initial(){
   const o=base.initial();o.cores=[0,1];o.team=examples.slice();o.sim=blank(o.team);o.logicBonus=0;o.date=false;o.pick=-1;o.before=true;return o;
@@ -130,7 +130,7 @@ const Growth=(base=>{
    fresh.team=["","","",""];
    fresh.talk=o.talk;fresh.nextTalk=fromStart?o.talk:o.nextTalk;
    fresh.before=o.before!==false;
-   for(const k of ["rounds","liveCost","trainCost","daysPerRound","fullRound","considerGroup","considerCup","limit","compact"])s[k]=prior[k];
+   for(const k of ["rounds","liveCost","trainCost","daysPerRound","fullRound","considerGroup","groupExtra","considerCup","limit","compact"])s[k]=prior[k];
    s.finalRush=!fromStart&&prior.finalRush===true&&prior.people.every(p=>p.rushAllowed!==false);
    s.boardSeen=!!prior.boardSeen;
    if(!fromStart){
@@ -156,6 +156,7 @@ const Growth=(base=>{
   s.fullRound??=false;
   s.finalRush??=false;
   s.considerGroup??=o.eve?.mode===1;
+  s.groupExtra??=base.defaultGroupExtra;
   s.considerCup??=false;
   if(s.purchases===undefined)s.purchases=null;
   if(s.owned===undefined)s.owned=null;
@@ -186,6 +187,7 @@ const Growth=(base=>{
     (s.daysPerRound===undefined||range(s.daysPerRound,1,99))&&
     pressureAmount(s.liveCost)&&pressureAmount(s.trainCost)&&
     [s.fullRound,s.finalRush,s.considerGroup,s.considerCup].every(v=>v===undefined||typeof v==="boolean")&&
+    (s.groupExtra===undefined||base.groupExtras.includes(s.groupExtra))&&
     vec(s.people,4,p=>p&&(p.rushAllowed===undefined||typeof p.rushAllowed==="boolean")&&
       [p.liveCost,p.trainCost,p.relief].every(pressureAmount)&&(p.focus===undefined||modesById.has(p.focus))&&(p.star===null||range(p.star,1,5))&&vec(p.skill,4,x=>x===null||range(x,0,9999))&&vec(p.v,3,may)&&vec(p.earned,3,signed)&&vec(p.t,3,r=>vec(r,3)))&&
     [s.fans,s.pts,s.chips,g.fans,g.chips,g.value].every(may)&&numeric(s.fanAdd)&&numeric(s.ptAdd)&&

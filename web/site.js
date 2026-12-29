@@ -476,6 +476,10 @@ function initNight(){
       refresh();
     };
   }
+  group("groupExtra",E.groupExtras.map(v=>[v,"−"+v]),v=>{
+    if(!state.phase||state.eve.mode!==1||state.sim.groupExtra===v)return;
+    push();state.sim.groupExtra=v;refresh();
+  });
   group("cupResult",[[1,"胜利 · MVP −70"],[0,"失败 · SVP −50"]],v=>{
     if(state.eve.cupWin!==!!v){state.eve.cupWin=!!v;state.eve.cupWho=-1;refresh()}
   });
@@ -671,7 +675,11 @@ function renderNight(z){
   $("talkbox").innerHTML=`${icon("moon")}<strong>推荐 · ${esc(explain)}</strong><span>${bestMode?"情绪管理首选 "+esc(num(normal.h)):"单人可减 "+Math.min(e.actual[normal.h],E.relief(state,normal.h))}</span>`;
   nightSelect("manager","自动推荐 · "+num(normal.h),e.target);
   nightSelect("lucky","等待游戏结算，选择实际队员",e.lucky);
-  $("drawInfo").textContent=e.lucky<0?"暂只计全员 −10。请填入实际抽中的队员。":num(e.lucky)+" 本次合计减 25，最低减至 0。";
+  select("groupExtra",sim.groupExtra);
+  const total=10+sim.groupExtra;
+  $("drawInfo").textContent=e.lucky<0?
+    `当前只计全员 −10。选中实际队员后，该队员合计减 ${total}。`:
+    `${num(e.lucky)}　压力 ${e.actual[e.lucky]} → ${z.end[e.lucky]}，实际减 ${e.actual[e.lucky]-z.end[e.lucky]}。`;
   select("cupResult",chosen?Number(e.cupWin):-1);
   $("cupLabel").textContent=chosen?"本场 "+role:"获奖队员";
   nightSelect("cupWho",chosen?"选择实际 "+role:"请先选择胜负",e.cupWho??-1);
@@ -702,7 +710,7 @@ function renderRound(o,plans,notices){
     check=`<p class="roundCheck">赛前${metric}　${E.clean(goal.x)} / ${E.clean(goal.goal)}　${goal.known?(goal.done?"预计达标":"预计未达标"):"资料不全"}</p>`;
   }
   const event=(z,i)=>{
-    if(!i&&o.phase&&o.eve.mode===1)return "夜聊大会"+(z.pending?" · 待抽取":" · "+esc(num(o.eve.lucky))+" 额外 −15");
+    if(!i&&o.phase&&o.eve.mode===1)return "夜聊大会"+(z.pending?" · 待抽取":" · "+esc(num(o.eve.lucky))+" 额外 −"+s.groupExtra);
     if(!i&&o.phase&&o.eve.mode===2)return z.pending?"奇迹杯 · 待结算":"奇迹杯 · "+(o.eve.cupWin?"MVP ":"SVP ")+esc(num(o.eve.cupWho));
     return "情绪管理 · "+esc(num(z.h))+" −"+E.relief(o,z.h,i>0);
   };
@@ -926,7 +934,7 @@ $("reset").onclick=()=>{
  chooseStart($("startDay"));$("restartAt").hidden=false;
  modal("重新开局","可从指定天数开始。保留队员、专长、训练增量与倾向、行动压力和减压设置、人数上限和关卡长度，清空属性进度、压力、禁训及本轮数据。只想改日期请用「设置天数」。","重新开局",()=>{
  push();const old=state.sim;state={...E.initial(),n:state.n,cores:state.cores.slice(),talk:state.talk,nextTalk:state.talk,team:teamNames.slice(),notes:state.notes?.slice()||["","","",""]};
- Object.assign(state.sim,{liveCost:old.liveCost,trainCost:old.trainCost,daysPerRound:E.span({sim:old}),fullRound:!!old.fullRound,considerGroup:!!old.considerGroup,considerCup:!!old.considerCup,limit:old.limit,rounds:old.rounds,compact:old.compact,boardSeen:!!old.boardSeen,people:old.people.map(p=>({...E.copy(p),v:[null,null,null],earned:[0,0,0]}))});E.finishRoster(state);state=E.setDate(state,+$("startDay").value,true);refresh()
+ Object.assign(state.sim,{liveCost:old.liveCost,trainCost:old.trainCost,daysPerRound:E.span({sim:old}),fullRound:!!old.fullRound,considerGroup:!!old.considerGroup,groupExtra:old.groupExtra,considerCup:!!old.considerCup,limit:old.limit,rounds:old.rounds,compact:old.compact,boardSeen:!!old.boardSeen,people:old.people.map(p=>({...E.copy(p),v:[null,null,null],earned:[0,0,0]}))});E.finishRoster(state);state=E.setDate(state,+$("startDay").value,true);refresh()
  });
 };
 $("modal").addEventListener("close",()=>{$("restartAt").hidden=true});

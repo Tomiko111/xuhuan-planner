@@ -20,7 +20,7 @@ const Transfer=(()=>{
    for(const key of ["lock","preview"])if(o[key])result[key]=pick(o[key],"L T h flip train");
    if(o.eve)result.eve=pick(o.eve,"actual mode target lucky cupWin cupWho date pick");
    if(o.sim){  // Include schedule and activity preferences with the game data.
-     const s=o.sim,sim=pick(s,"rounds liveCost trainCost daysPerRound fullRound finalRush considerGroup considerCup limit fans pts chips fanAdd ptAdd purchases owned sense slots capacity selected compact boardSeen");
+     const s=o.sim,sim=pick(s,"rounds liveCost trainCost daysPerRound fullRound finalRush considerGroup groupExtra considerCup limit fans pts chips fanAdd ptAdd purchases owned sense slots capacity selected compact boardSeen");
      sim.people=s.people.map(p=>pick(p,"focus rushAllowed liveCost trainCost relief star skill v t earned"));
      sim.goal=pick(s.goal,"fans chips type value count grade met cards");
      if(!custom&&!/^(?:[A-FS]{1,3}[+−-]?)?$/i.test(sim.goal.grade))sim.goal.grade="";

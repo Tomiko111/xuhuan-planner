@@ -5,6 +5,55 @@ const E=require("../web/growth.js");
 const Share=require("../web/transfer.js");
 const Programs=require("../web/catalog.js");
 
+test("夜聊大会三档额外减压只给抽中者，开奖前只算全员减 10，结果最低为零",()=>{
+  const o=E.initial(),night=E.lock(o,E.plan(o));
+  assert.equal(night.sim.groupExtra,15);
+  night.sim.considerGroup=true;night.eve.mode=1;night.eve.actual=[80,55,12,5];
+  for(const extra of [10,15,20]){
+    night.sim.groupExtra=extra;night.eve.lucky=-1;
+    const pending=E.plan(night)[0];
+    assert(pending.pending);assert.deepEqual(pending.end,[70,45,2,0]);assert.throws(()=>E.advance(night,pending));
+    for(const i of E.I){
+      night.eve.lucky=i;
+      const row=E.plan(night)[0];
+      const goal=night.eve.actual.map((p,j)=>Math.max(0,p-10-(i===j?extra:0)));
+      assert(!row.pending);assert.deepEqual(row.end,goal);assert.deepEqual(row.advice.group.end,goal);
+      assert.deepEqual(pending.possibilities[i],goal);assert.deepEqual(E.forecast(night,row).p,goal);
+      assert.deepEqual(night.eve.actual,[80,55,12,5]);
+    }
+  }
+});
+test("夜聊档位影响活动推荐和本轮预排，换档、转移、跨日时按实际结果结算一次",()=>{
+  const day=E.setDate(E.initial(),14),final=E.lock(day,E.plan(day));
+  final.sim.considerGroup=true;Object.assign(final.eve,{mode:1,lucky:0,actual:[90,90,90,90]});
+  final.sim.groupExtra=10;assert.equal(E.plan(final)[0].advice.bestMode,0);
+  final.sim.groupExtra=20;assert.equal(E.plan(final)[0].advice.bestMode,1);
+  const o=E.initial();o.sim.fullRound=true;
+  const n=E.lock(o,E.plan(o));n.sim.considerGroup=true;
+  Object.assign(n.eve,{mode:1,lucky:0,actual:[95,75,73,75]});
+  for(const extra of [20,10,15]){
+    n.sim.groupExtra=extra;
+    const s=Share.decode(Share.encode(n,E),E),p=E.plan(s);
+    assert.equal(s.eve.lucky,0);assert.equal(p[0].end[0],85-extra);
+    assert.deepEqual(E.projection(s,p).rows[1].pre,[85-extra,65,63,65]);
+    const next=E.advance(s,p[0]);assert.equal(next.sim.groupExtra,extra);
+    assert.deepEqual(next.p,p[0].end);assert.equal(E.lock(next,E.plan(next)).eve.lucky,-1);
+    assert.equal(E.clearRoster(s,true).sim.groupExtra,extra);
+    s.eve.mode=0;s.eve.target=0;assert.deepEqual(E.plan(s)[0].end,[39,75,73,75]);
+    s.sim.considerCup=true;Object.assign(s.eve,{mode:2,cupWin:true,cupWho:0});
+    assert.deepEqual(E.plan(s)[0].end,[25,75,73,75]);
+  }
+});
+test("旧存档的夜聊大会沿用额外减 15，其他档位或伪造输入不可导入",()=>{
+  const o=E.initial(),n=E.lock(o,E.plan(o));
+  delete n.sim.groupExtra;n.sim.considerGroup=true;Object.assign(n.eve,{mode:1,actual:[56,47,40,50],lucky:2});
+  const r=Share.decode(Buffer.from(JSON.stringify(n)).toString("base64url"),E);
+  assert.deepEqual(E.plan(r)[0].end,[46,37,15,40]);E.upgrade(r);assert.equal(r.sim.groupExtra,15);
+  for(const v of [0,-10,5,12,25,100,"15",false,null]){
+    r.sim.groupExtra=v;assert(!E.valid(r));assert.throws(()=>Share.encode(r,E));
+  }
+});
+
 test("末轮冲刺可选任意队员，四人共 16 种组合都只允许勾选者满压",()=>{
   for(let mask=0;mask<16;mask++){
     const o=E.setDate(E.initial(),14);o.sim.finalRush=true;o.p=[81,81,81,81];

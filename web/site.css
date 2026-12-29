@@ -431,7 +431,13 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
 .actualBox.changed input{color:var(--amber)}
 .eventLabel{margin:18px 0 8px}
 .eventLabel span,#drawInfo{font-size:.87rem;color:var(--muted)}
-#individual label,#together label,#goDate label{display:block;margin:14px 0 6px;font-size:.9rem;color:#c8d3e7}
+#individual label,#together label,#groupExtraLabel,#goDate label{display:block;margin:14px 0 6px;font-size:.9rem;color:#c8d3e7}
+.drawSettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.drawSettings>div{min-width:0}
+#groupExtra{min-height:44px}
+#groupExtra button{font-variant-numeric:tabular-nums;font-size:.94rem;padding-block:6px}
+#drawInfo{margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:640px){.drawSettings{grid-template-columns:minmax(0,1fr);gap:0}}
 #nightControls select{min-height:44px}
 .datePanel{margin-top:17px;background:#1a2232;border-radius:12px;padding:13px 15px}
 #pressureSettings{margin-top:12px;padding:12px 14px;border-radius:12px;background:#141e2e;border:1px solid #2c384e}

@@ -267,11 +267,12 @@ const Engine=(()=>{
     const x={...o,phase:1,lock:compact(arr[0]),preview:arr[1]?compact(arr[1]):null,lockedTalk:o.talk,lockedRelief:I.map(i=>relief(o,i)),lockedH:arr[0].h};
     delete x.eve;x.eve=evening(x);return x;
   }
+  const groupExtras=[10,15,20],defaultGroupExtra=15;
   const cupKnown=e=>typeof e.cupWin==="boolean"&&I.includes(e.cupWho);
   const pendingNight=e=>e?.mode===1?e.lucky<0:e?.mode===2&&!cupKnown(e);
-  function settle(actual,amount,mode,target,lucky,date,cupWin=null){
+  function settle(actual,amount,mode,target,lucky,date,cupWin=null,groupExtra=defaultGroupExtra){
     const relief=mode===2?(cupWin===true?70:cupWin===false?50:0):amount;
-    return actual.map((v,i)=>Math.max(0,v-(mode===1?10+(i===lucky?15:0):(target===i?relief:0))-(i===date?20:0)));
+    return actual.map((v,i)=>Math.max(0,v-(mode===1?10+(i===lucky?groupExtra:0):(target===i?relief:0))-(i===date?20:0)));
   }
   function banAfter(ban,day,gap=1,peak=day){
     return I.map(i=>day[i]>=100||peak[i]>=100?3-gap:Math.max(0,(ban?.[i]||0)-gap));
@@ -295,10 +296,11 @@ const Engine=(()=>{
       return [slots,coreFree,trainable-Math.max(0,slots-dual-I.filter(i=>canAct(end[i],4,rush,o,i)&&!eligible(i)).length),
         -Math.max(...end),-sum,-sq,-leaders(o).reduce((a,i)=>a+end[i],0),+(h===o.lock.h)];
     };
+    const groupExtra=o.sim?.groupExtra??defaultGroupExtra;
     function best(mode,target=-1,pick=-1,lucky=-1){
       let result;
       for(const h of (mode===1?[-1]:mode===2?[target]:target>=0?[target]:I))for(const d of (!e.date?[-1]:pick>=0?[pick]:I)){
-        const end=settle(actual,relief(o,h),mode,h,lucky,d,e.cupWin),score=rank(end,h);
+        const end=settle(actual,relief(o,h),mode,h,lucky,d,e.cupWin,groupExtra),score=rank(end,h);
         if(!result||cmp(score,result.score))result={h,d,end,score};
       }
       return result;
@@ -320,7 +322,7 @@ const Engine=(()=>{
     const pending=pendingNight(e);
     const applied=e.mode===2?(cup||best(2,-1,e.pick)):e.mode===1&&group?group:best(0,e.target<0?normal.h:e.target,e.pick);
     const dateAuto=best(e.mode,applied.h,-1,e.lucky).d;
-    const possibilities=group?I.map(i=>settle(actual,0,1,-1,i,applied.d)):[];
+    const possibilities=group?I.map(i=>settle(actual,0,1,-1,i,applied.d,null,groupExtra)):[];
     return {...z,adjusted,actual,h:applied.h,end:applied.end,dateTarget:applied.d,dateAuto,pending,possibilities,
       advice:{normal,group,cup,cupCases,bestMode},ban,
       same:unchanged&&e.mode===0&&applied.h===o.lock.h};
@@ -371,6 +373,6 @@ const Engine=(()=>{
       (!o.phase||(!rules(o).why&&(o.lock.L&rules(o).fixed)===rules(o).live&&(o.lock.T&rules(o).fixed)===rules(o).training&&!(o.lock.flip&rules(o).fixed)))&&
       (!o.preview||ready(o.preview));
   }
-  return {letters,bits,I,core,leaders,isCore,setLeader,remap,num,liveCost,trainCost,relief,allowed,finalRound,lastTraining,rushAllowed,canRush,canRushFor,canAct,fullMask,banAfter,nextBan,tag,act,span,calendar,pendingNight,cupKnown,chat,initial,advance,gain,plan,after,compact,lock,valid,clean,sample,pair,automatic,actions,rules,kinds,trainingKind,labels,pressure,roster,team,playerName,validTeam,evening,settle,forecast};
+  return {letters,bits,I,core,leaders,isCore,setLeader,remap,num,liveCost,trainCost,relief,allowed,finalRound,lastTraining,rushAllowed,canRush,canRushFor,canAct,fullMask,banAfter,nextBan,tag,act,span,calendar,pendingNight,groupExtras,defaultGroupExtra,cupKnown,chat,initial,advance,gain,plan,after,compact,lock,valid,clean,sample,pair,automatic,actions,rules,kinds,trainingKind,labels,pressure,roster,team,playerName,validTeam,evening,settle,forecast};
 })();
 if(typeof module!=="undefined")module.exports=Engine;
