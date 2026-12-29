@@ -56,8 +56,6 @@
           <label class="focusChoice" id="secondFocus"><span id="focusName1"></span><select id="focus1" aria-describedby="focusHint"></select></label>
           <p class="helper" id="focusHint"></p>
         </section>
-        <div class="row field"><label for="talkValue">情绪管理减压</label><div id="talk" class="step relief"><button type="button" data-inc="-1" aria-label="今晚减压值减一">−</button><input id="talkValue" type="number" min="0" max="100" step="1" inputmode="numeric" required><button type="button" data-inc="1" aria-label="今晚减压值加一">＋</button></div></div>
-        <div class="helper" id="nightHint">约会默认先减 20。晚上可修正压力并选择减压活动。</div>
         <div id="traits" class="helper" hidden></div>
       </section>
       <section class="panel control settings" id="setup">
@@ -83,7 +81,7 @@
         <details id="forecastSettings"><summary id="estimate"></summary>
           <div class="fieldlabel" id="nextKTitle">下一养成日最高可开</div>
           <div class="seg full" id="nextK" role="group" aria-label="明日预计最高可开"></div>
-          <div class="row field"><label id="nextTalkTitle" for="nextTalkValue">明晚情绪管理</label><div id="nextTalk" class="step relief"><button type="button" data-inc="-1" aria-label="明晚减压值减一">−</button><input id="nextTalkValue" type="number" min="0" max="100" step="1" inputmode="numeric" required><button type="button" data-inc="1" aria-label="明晚减压值加一">＋</button></div></div>
+          <p class="helper">后续压力和情绪管理按每位队员的设置预估。</p>
         </details>
       </section>
       <section class="panel control settings" id="contest"><div class="row"><h2 data-icon="spark">本轮条件</h2><button class="textbtn" id="editGoals">编辑</button></div><div id="goalInfo"></div></section>
@@ -123,14 +121,32 @@
             <p class="helper" id="dateInfo">行动前约会可以先减 20 再检查压力。</p>
           </div>
         </div>
+        <section id="pressureSettings" aria-label="白天压力设置">
+          <div class="costBar">
+            <div class="costControl"><label for="liveCost">直播压力</label>
+              <div class="step"><button type="button" data-inc="-1" aria-label="直播压力减一">−</button><input type="number" id="liveCost" data-rate="liveCost" value="20" min="0" max="100" required inputmode="numeric"><button type="button" data-inc="1" aria-label="直播压力加一">＋</button></div>
+            </div>
+            <div class="costControl"><label for="trainCost">训练压力</label>
+              <div class="step"><button type="button" data-inc="-1" aria-label="训练压力减一">−</button><input type="number" id="trainCost" data-rate="trainCost" value="30" min="0" max="100" required inputmode="numeric"><button type="button" data-inc="1" aria-label="训练压力加一">＋</button></div>
+            </div>
+            <button type="button" id="rateToggle" class="textbtn" aria-expanded="false" aria-controls="rateDetails">按队员调整</button>
+          </div>
+          <div id="rateDetails" hidden>
+            <p class="helper">填入每次行动实际增加的压力。前两列留空时跟随全队，情绪管理填该队员每次可减少的压力。</p>
+            <div class="costRow costHead"><span>队员</span><span>直播压力</span><span>训练压力</span><span>情绪管理</span></div>
+            <div id="personalCosts"></div>
+            <div class="row topwrap costTools"><span class="helper" id="costCount"></span><button class="textbtn" id="inheritCosts" type="button">直播和训练跟随全队</button></div>
+          </div>
+        </section>
         <div id="eventbar" class="row" hidden><span id="eventdelta"></span><button class="textbtn" type="button" id="noEvent">恢复预计压力</button></div>
         <div class="rows" id="dayTable">
-          <div class="rline thead"><span>队员</span><span class="morning">晨压</span><span>白天安排</span><span class="predicted">白天压力</span><span class="evcell">实际压力</span><span>夜后</span></div>
+          <div class="rline thead"><span>队员</span><span class="morning">晨压</span><span>白天安排</span><span class="predicted">白天压力</span><span class="evcell">实际压力</span><span class="evcell reliefTitle">情绪管理减压</span><span>夜后</span></div>
           <div id="squad"></div>
         </div>
         <div id="recommend" aria-live="polite">
           <div id="talkbox"></div>
           <div id="nightControls" hidden>
+            <p class="helper rateTipNight">「情绪管理减压」是该队员被选中时的减压量，每晚只对一人有效。修改后会更新推荐并沿用到后续预排。</p>
             <div class="row eventLabel"><b>今晚活动</b><span>只能选一项</span></div>
             <div class="nightPrefs">
               <label><input type="checkbox" id="considerGroup">考虑夜聊大会</label>
@@ -165,11 +181,11 @@
         <p>在「今日属性变化」里可按人修正三项数值。修正只保存今天与自动估算的差额，换行动时会把差额加入新估算，进入下一天后清空。负数表示减少，已知晨间属性时结算最低为 0。修改不会改变日常训练参数或直播模板。</p>
         <p>核心可以在任意位置。直接选名字切换核心，或在「队员设置」中移动整行，已导入的属性、压力与手动安排会跟随本人。手动指定的动作优先于自动推荐。</p>
         <p>体能训练、策略训练、表演训练分别对应意志、逻辑、感知。每种训练都能增加三项属性，具体数值以「专长与训练」中该队员的单次训练增量为准。若参播人数低于今日最高档，按实际人数定档，原档位加成不计。</p>
-        <p>每人每天最多参播和训练各一次。直播加 20、训练加 30、休息减 30，休息时不参播也不训练。白天结束后可修正实际压力，已完成的行动保持不变。</p>
-        <p>情绪管理给一人减压，默认 56。勾选后可将夜聊大会或奇迹杯加入比较，每晚只选一个活动。夜聊大会全员减 10，实际抽中的一人再减 15。奇迹杯胜利仅 MVP 减 70，失败仅 SVP 减 50，结果和人选每晚重新填写，与轮末比赛独立。压力最低为 0。</p>
+        <p>每人每天最多参播和训练各一次。直播默认加 20、训练默认加 30，可在「今日安排」统一调整或为队员单独填写。休息仍减 30，休息时不参播也不训练。白天结束后可以校正实际压力。</p>
+        <p>情绪管理按所选队员的减压值结算，默认每人 56。勾选后可比较夜聊大会或奇迹杯，每晚只选一项。夜聊大会全员减 10，实际抽中的一人再减 15。奇迹杯胜利仅 MVP 减 70，失败仅 SVP 减 50。压力最低为 0。</p>
         <p>发生随机事件后，优先保留下次直播和核心训练机会，再比较可训练人数、最高压力与总压力。抽取结果揭晓前，夜聊大会仅按保底减压推荐。禁训默认按两个自然日计算，比赛日也计入，可在队员设置里校正。</p>
-        <p>「末轮冲刺」默认关闭，白天压力须低于 100。最后一轮可在「今日安排」开启，允许最后一项工作使压力达到 100。先直播（+20），再训练（+30）。直播后压力达到 100 就不能再训练，单独训练或直播仍可获得对应收益。</p>
-        <p>以行动前约会减压后的数值为准。冲刺时 0～79 可直播加训练，80～99 只能选一项，已满 100 只能休息。未开启冲刺时，直播加训练的上限是 49。禁训仍然有效。</p>
+        <p>「末轮冲刺」默认关闭。先直播，再训练。常规排班的行动后压力必须低于 100。冲刺时只有最后一项工作可以满压，直播后已满压就不能再训练。已有禁训仍然有效。</p>
+        <p>先扣除行动前约会的减压，再按个人压力值判断。常规排班的加练上限为 99 减直播压力和训练压力，冲刺时为 99 减直播压力。已满 100 时只能休息。</p>
         <p>末轮提前满压后，接下来两个自然日不能训练。行动后约会或夜间减压不会清除已触发的禁训。最后一个养成日满压不影响收官比赛，赛后关卡结束，无需为下一轮保留压力。</p>
         <p>每名核心可分别设置「训练属性倾向」。单项比较该属性的实际增量。双项按（主项 × 2 ＋ 副项）÷ 3 比较，三项取平均值。每名核心权重相同，双核的加权增量相加。分数只用于推荐，实际三项属性分别照常结算。</p>
         <p>辅助优先选择感知增量最高的训练。队员切回核心时恢复自己的倾向。若感知尚未达标，核心也可能改选能补足缺口的项目。手动安排、禁训和压力限制优先。</p>
@@ -177,7 +193,7 @@
         <p>优先安排可行的直播。无人可参播或没有满足要求的场次时，照常安排训练和休息。游戏事件导致无法开播时，可勾选「今日不开播」。已指定的直播会取消，组合行动保留训练，只直播的队员恢复自动。下一养成日重新判断。</p>
         <p>在可开播的方案中，比较已知的粉丝和感知目标、后续开播机会、参播人数偏好、各核心按倾向计算的训练和直播收益。芯盒星数和心得卡由你核对。</p>
         <p>「今明两天」最多比较今天和明天。「本轮剩余」从今天推算到本轮最后一个养成日，比较多种参播、训练、休息和减压组合，让后续天数影响今天的安排。长赛程只保留部分候选方案，不能保证数学上的全局最优。</p>
-        <p>未来按预估档位和情绪管理减压值排班，不预加未知直播收益，也不假设触发约会、夜聊大会或奇迹杯。手动安排只在今天生效。夜晚填写实压和活动后，预排会跟着更新。预排不结算，也不跨越比赛日。</p>
+        <p>未来按预估档位、各人行动压力和个人减压值排班，不预加未知直播收益，也不假设触发约会、夜聊大会或奇迹杯。手动安排只在今天生效。夜晚填写实压和活动后，预排会跟着更新。预排不结算，也不跨越比赛日。</p>
         <p>白天开始时可导入四人整队图，识别名称、意志、逻辑、感知和四项直播专长。整队图没有压力，首次导入默认 0，之后按姓名保留晨压。个人详情图仍读取图中的压力。</p>
         <p>各项训练的初始增量来自截图，仅用于估算。等级参考来自数字与圆环进度。只有在比赛条件中填入门槛或采用推算值后，才会按它排班。角色星级与芯盒星数、购买次数与持有张数分别记录。</p>
       </details>

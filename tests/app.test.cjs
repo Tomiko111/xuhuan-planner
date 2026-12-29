@@ -5,6 +5,78 @@ const E=require("../web/growth.js");
 const Share=require("../web/transfer.js");
 const Programs=require("../web/catalog.js");
 
+test("直播、训练和情绪管理按人取值，沿用旧进度并支持零值、换位和进度转移",()=>{
+  const o=E.initial();
+  assert.deepEqual([E.liveCost(o,0),E.trainCost(o,0),E.relief(o,0)],[20,30,56]);
+  delete o.sim.liveCost;delete o.sim.trainCost;o.talk=51;o.nextTalk=49;
+  const restored=Share.decode(Buffer.from(JSON.stringify(o)).toString("base64url"),E);
+  assert.equal(E.liveCost(restored,2),20);assert.equal(E.trainCost(restored,3),30);
+  E.upgrade(restored);
+  assert.deepEqual([restored.sim.liveCost,restored.sim.trainCost,E.relief(restored,0),E.relief(restored,1,true)],[20,30,51,49]);
+  restored.sim.liveCost=18;restored.sim.trainCost=36;
+  Object.assign(restored.sim.people[2],{liveCost:0,trainCost:23,relief:0});
+  E.remap(restored,[2,0,1,3]);
+  const moved=Share.decode(Share.encode(restored,E),E);
+  assert.deepEqual([E.liveCost(moved,0),E.trainCost(moved,0),E.relief(moved,0,true)],[0,23,0]);
+  assert.deepEqual([E.liveCost(moved,1),E.trainCost(moved,1),E.relief(moved,1)],[18,36,51]);
+  const clear=E.clearRoster(moved,false);
+  assert.deepEqual([E.liveCost(clear,0),E.trainCost(clear,0),E.relief(clear,0)],[18,36,51]);
+  for(const obj of [moved.sim,moved.sim.people[0]])for(const key of obj===moved.sim?["liveCost","trainCost"]:["liveCost","trainCost","relief"]){
+    for(const bad of [-1,1.5,101,"20",null]){obj[key]=bad;assert(!E.valid(moved))}
+    obj[key]=100;assert(E.valid(moved));
+  }
+});
+test("自定义行动压力同步影响手动排班、直播筛选、约会与末轮满压边界",()=>{
+  const o=E.initial();o.sim.liveCost=15;o.sim.trainCost=25;o.p=[59,85,76,20];o.pins=[5,0,0,1];
+  assert.deepEqual(E.plan(o)[0].day,[99,55,46,45]);
+  o.sim.people[0].liveCost=16;assert.equal(E.plan(o),null);assert(E.rules(o).why);
+  o.date=true;o.pick=0;o.before=true;assert.equal(E.plan(o)[0].day[0],80);
+  o.before=false;assert.equal(E.plan(o),null);
+  const day=E.initial();day.sim.liveCost=15;day.sim.limit=1;day.sim.shows=[{...E.card(1),host:0}];day.p=[84,100,100,100];
+  assert.equal(E.options(day).length,1);assert.equal(E.plan(day)[0].day[0],99);
+  day.p[0]=85;assert.equal(E.options(day).length,0);assert.equal(E.plan(day)[0].L,0);
+  const final=E.setDate(day,14);final.sim.finalRush=true;final.pins[0]=5;
+  assert.equal(E.plan(final),null);assert.equal(E.forecastAction(final,0,5),null);
+  final.p[0]=84;assert.equal(E.plan(final)[0].day[0],100);
+  const night=E.lock(final,E.plan(final));
+  const saved=Share.decode(Share.encode(night,E),E);
+  assert.equal(E.recoverActions(saved).lock.T&1,1);assert.equal(E.plan(saved)[0].day[0],100);
+  final.sim.people[0].liveCost=0;final.sim.people[0].trainCost=0;final.p[0]=99;
+  assert.equal(E.plan(final)[0].day[0],99);final.p[0]=100;assert.equal(E.plan(final),null);
+});
+test("调整个人情绪管理会重选对象，保留已执行的白天、手动人选及其他活动效果",()=>{
+  const o=E.initial();o.pins=[5,5,0,0];o.k=2;o.p=[40,40,40,40];
+  o.sim.people[0].relief=60;o.sim.people[1].relief=10;
+  const n=E.lock(o,E.plan(o));assert.equal(n.lock.h,0);assert.deepEqual(n.eve.actual,[90,90,10,10]);
+  n.sim.people[0].relief=10;n.sim.people[1].relief=75;
+  const saved=Share.decode(Share.encode(n,E),E),r=E.plan(saved)[0];
+  assert.equal(r.advice.normal.h,1);assert.deepEqual(r.end,[90,15,10,10]);
+  assert.deepEqual(r.day,n.eve.actual);assert.equal(r.T,n.lock.T);assert.equal(r.L,n.lock.L);
+  saved.eve.target=0;assert.deepEqual(E.plan(saved)[0].end,[80,90,10,10]);
+  saved.eve.actual[0]=8;assert.equal(E.plan(saved)[0].end[0],0);
+  saved.sim.considerGroup=true;Object.assign(saved.eve,{mode:1,lucky:1});
+  assert.deepEqual(E.plan(saved)[0].end,[0,65,0,0]);
+  saved.sim.considerCup=true;Object.assign(saved.eve,{mode:2,cupWho:1,cupWin:true});
+  assert.equal(E.plan(saved)[0].end[1],20);saved.eve.cupWin=false;assert.equal(E.plan(saved)[0].end[1],40);
+});
+test("今明两天和本轮剩余逐日按队员各自的行动压力与减压量计算",()=>{
+  for(const fullRound of [false,true]){
+    const o=E.setLength(E.initial(),4);o.sim.fullRound=fullRound;
+    o.p=[20,31,35,42];o.k=2;o.nextK=2;
+    const costs=[[16,20,12],[9,36,73],[40,10,59],[18,37,30]];
+    costs.forEach(([liveCost,trainCost,relief],i)=>Object.assign(o.sim.people[i],{liveCost,trainCost,relief}));
+    const plans=E.plan(o);assert.equal(plans.length,fullRound?4:2);
+    for(const {pre,jobs,z} of E.projection(o,plans).rows){
+      const day=jobs.map((v,i)=>v?pre[i]+(v&4?costs[i][0]:0)+(v&3?costs[i][1]:0):Math.max(0,pre[i]-30));
+      assert(Math.max(...day)<100);assert.deepEqual(z.day,day);
+      assert.deepEqual(z.end,day.map((p,i)=>Math.max(0,p-(i===z.h?costs[i][2]:0))));
+    }
+    const n=E.lock(o,plans);n.eve.actual[2]=91;n.sim.people[2].relief=90;
+    const night=E.plan(n)[0],next=E.advance(n,night,false);
+    assert.deepEqual(next.p,night.end);assert.equal(E.relief(next,2),90);assert.equal(E.liveCost(next,2),40);
+  }
+});
+
 test("每次开工前都必须低于 100，直播在前，最后一项才能封顶",()=>{
   for(const rush of [false,true])for(let p=0;p<=100;p++)for(let code=0;code<=7;code++){
     const live=!!(code&4),train=!!(code&3),afterLive=p+(live?20:0);

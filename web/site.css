@@ -401,7 +401,8 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
 .member b{font-family:inherit;display:inline-block;width:auto;max-width:100%;height:auto;background:transparent!important;word-break:break-word;overflow-wrap:anywhere;font-size:.98rem;font-weight:650;line-height:1.4}
 .role{font-size:.78rem}
 #dayTable:not(.night) .evcell,#dayTable.night .morning{display:none}
-#dayTable.night .rline{grid-template-columns:1.12fr 1.22fr .94fr 1.24fr .53fr}
+#dayTable.night .rline{grid-template-columns:minmax(0,1fr) minmax(85px,1.18fr) minmax(56px,.8fr) minmax(100px,1.04fr) minmax(105px,1.04fr) 38px;gap:12px}
+#dayTable.night .rline .step button{width:24px}
 #dayTable.night .thead span{text-align:left}
 #dayTable.night .thead .evcell{text-align:center;color:var(--green)}
 #dayTable.night .thead span:last-child{text-align:right}
@@ -417,6 +418,27 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
 #individual label,#together label,#goDate label{display:block;margin:14px 0 6px;font-size:.9rem;color:#c8d3e7}
 #nightControls select{min-height:44px}
 .datePanel{margin-top:17px;background:#1a2232;border-radius:12px;padding:13px 15px}
+#pressureSettings{margin-top:12px;padding:12px 14px;border-radius:12px;background:#141e2e;border:1px solid #2c384e}
+.costBar,.costControl{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.costBar{flex-wrap:wrap;gap:12px 18px}
+.costControl label{font-size:.92rem;color:#d6deed}
+.costControl .step{width:108px}
+.costControl input,.costRow .specific{color:var(--green)}
+#rateDetails{border-top:1px solid #354056;margin-top:12px}
+.costRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;margin-top:9px;font-size:.91rem}
+.costRow input{text-align:center;margin:0;padding:7px 3px;font-variant-numeric:tabular-nums}
+.costRow input::placeholder{color:var(--muted);opacity:1}
+.costRow .specific{border-color:#427b70;background:#142e31}
+.costName{overflow-wrap:anywhere}
+.costHead{color:var(--muted);font-size:.86rem;text-align:center}
+.costHead span:first-child{text-align:left}
+.costTools{margin-top:12px}
+.costTools .helper{margin:0}
+.reliefCell{min-width:0}
+.reliefCell span{display:none}
+.reliefCell .step{border-color:#514d77}
+.reliefCell input,#dayTable.night .thead .reliefTitle{color:var(--lilac)}
+.rateTipNight{margin:12px 0 4px;line-height:1.65;color:var(--muted)}
 .dayOptions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .dayOptions .checkDate+.checkDate{border-left:1px solid #384358;padding-left:16px}
 @media(max-width:570px){
@@ -436,7 +458,9 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
 #routine .rrow:not(.header) span{font-size:.9rem}
 @media(max-width:1080px) and (min-width:921px){
  #dayTable:not(.night) .rline{grid-template-columns:.95fr 91px minmax(120px,1.45fr) .9fr 40px}
- #dayTable.night .rline{grid-template-columns:1fr 1.3fr .8fr 100px 42px}
+ #dayTable.night .rline{grid-template-columns:minmax(0,1fr) 92px 64px 94px 98px 33px;gap:8px}
+ #dayTable.night .press .meter{display:none}
+ #dayTable.night .rline .step button{width:22px}
 }
 @media(max-width:680px){
  .actions{flex-wrap:wrap}
@@ -444,6 +468,22 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
  .plantop .actions .btn{flex:auto;padding:7px 5px}
  #dayTable .rline{grid-template-columns:minmax(0,1fr) minmax(70px,1.14fr) minmax(86px,1.45fr) .7fr 30px;gap:5px}
  #dayTable.night .rline{grid-template-columns:minmax(0,1fr) minmax(66px,1.15fr) .75fr minmax(80px,1.3fr) 30px}
+ #pressureSettings{padding:10px}
+ .costBar{display:grid;grid-template-columns:1fr 1fr;gap:9px 14px}
+ .costControl{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+ .costControl .step{width:100%}
+ .costControl .step button{min-height:38px}
+ #rateToggle{grid-column:1/-1;min-height:34px}
+ .costRow{gap:6px;grid-template-columns:1fr repeat(3,minmax(0,1.08fr));font-size:.82rem}
+ .costRow input{font-size:1rem;padding-inline:1px}
+ #dayTable.night .thead .reliefTitle{display:none}
+ #dayTable.night #squad .rline{padding-block:10px;row-gap:8px}
+ #dayTable.night .nightval{grid-row:1;grid-column:5}
+ #dayTable.night .reliefCell{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:12px}
+ #dayTable.night .rline .step button{width:20px}
+ .reliefCell span{display:inline;color:var(--lilac);font-size:.87rem}
+ .reliefCell .step{width:128px}
+ #dayTable.night .reliefCell .step button{min-height:34px;width:34px}
  #dayTable.night .thead .predicted{font-size:.8rem;text-align:center}
  #dayTable.night .thead .predicted:after{display:none}
  #dayTable.night .press .meter{display:none}
@@ -617,7 +657,15 @@ dialog textarea{height:95px;font-family:var(--mono);font-size:.89rem}
 }
 .relief{width:122px;flex:none}
 .control .field label[for$="Value"]{margin:0}
-.adjust #gt{max-width:122px;text-align:center;color:var(--green);font-weight:650}
+.guideActor{display:flex;align-items:center;gap:10px;font-size:.93rem;color:var(--muted)}
+.guideActor select{width:min(200px,54vw);margin:0;color:var(--green)}
+#guideRates{margin:0 0 14px;font-size:.94rem;line-height:1.65;color:#c5cfe2}
+#safeRanges{grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr))}
+@media(max-width:680px){
+ .thresholds .sectiontitle{flex-wrap:wrap;gap:10px}
+ #safeRanges{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #safeRanges article:only-child{grid-column:1/-1}
+}
 .countBtn{display:flex;align-items:end}
 .countBtn .textbtn{min-height:42px;width:100%}
 .boxGrid{padding:14px;margin-top:14px;border:1px solid #304359;background:#192337;border-radius:10px;line-height:1.75;font-size:.92rem}

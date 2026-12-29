@@ -7,7 +7,7 @@ const Transfer=(()=>{
  const knownTitle=/^(弹唱歌会|外卖判官|Boss挑战|练琴回|主题歌会|特别演出|演奏回)$/;
  function snapshot(o,E,custom=false){
    if(!E.valid(o))throw Error("Invalid team data");
-   const result=pick(o,"day n cores p k s w logicBonus g need talk nextTalk nextK phase pins team ban date pick before dated daily rerank");
+   const result=pick(o,"day n cores p k s w logicBonus g need talk nextTalk nextK phase lockedRelief pins team ban date pick before dated daily rerank");
    for(const k of ["lockedTalk","lockedH","program","anchor"])if(Number.isInteger(o[k]))result[k]=o[k];
    if(o.match===true)result.match=true;
    if(o.noStream===true)result.noStream=true;
@@ -20,8 +20,8 @@ const Transfer=(()=>{
    for(const key of ["lock","preview"])if(o[key])result[key]=pick(o[key],"L T h flip train");
    if(o.eve)result.eve=pick(o.eve,"actual mode target lucky cupWin cupWho date pick");
    if(o.sim){  // Include schedule and activity preferences with the game data.
-     const s=o.sim,sim=pick(s,"rounds daysPerRound fullRound finalRush considerGroup considerCup limit fans pts chips fanAdd ptAdd purchases owned sense slots capacity selected compact boardSeen");
-     sim.people=s.people.map(p=>pick(p,"focus star skill v t earned"));
+     const s=o.sim,sim=pick(s,"rounds liveCost trainCost daysPerRound fullRound finalRush considerGroup considerCup limit fans pts chips fanAdd ptAdd purchases owned sense slots capacity selected compact boardSeen");
+     sim.people=s.people.map(p=>pick(p,"focus liveCost trainCost relief star skill v t earned"));
      sim.goal=pick(s.goal,"fans chips type value count grade met cards");
      if(!custom&&!/^(?:[A-FS]{1,3}[+−-]?)?$/i.test(sim.goal.grade))sim.goal.grade="";
      sim.shows=s.shows.map((c,i)=>{

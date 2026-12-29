@@ -23,20 +23,16 @@
     </div>
   </div>
   <section class="guideblock thresholds">
-    <div class="sectiontitle"><h2>晨压与安全动作</h2><span class="meta">常规排班下，白天压力须低于 100</span></div>
-    <div class="scalegrid">
-      <article class="safe"><div><strong>0 – 49</strong><span data-icon="stack"></span></div><b>可直播＋训练</b><small>两项合计增加 50</small></article>
-      <article class="cool"><div><strong>50 – 69</strong><span data-icon="gym"></span></div><b>训练或直播</b><small>二选一，也可休息</small></article>
-      <article class="amber"><div><strong>70 – 79</strong><span data-icon="live"></span></div><b>只直播或休息</b><small>单独训练会达到或超过 100</small></article>
-      <article class="hot"><div><strong>80 – 99</strong><span data-icon="moon"></span></div><b>安排休息</b><small>白天减 30，晚上仍可减压</small></article>
-    </div>
-    <p class="tip rushGuide"><b>末轮冲刺</b>　默认关闭，最后一轮可在「今日安排」开启。先直播再训练，只有最后一项工作可以满压。按行动前约会减压后的数值，0～79 可直播加训练，80～99 只能直播或训练一项，100 只能休息。提前满压后两天禁训，最后一天满压不影响收官比赛。</p>
+    <div class="sectiontitle"><h2>晨压与安全动作</h2><label class="guideActor">队员<select id="guideActor"></select></label></div>
+    <p id="guideRates" class="helper"></p>
+    <div class="scalegrid" id="safeRanges"></div>
+    <p class="tip rushGuide" id="rushGuide"></p>
   </section>
   <section class="panel snapshot" id="snapshots"></section>
   <section class="guideblock guidepair">
     <div class="panel manual">
       <div class="row topwrap"><h2 data-icon="cycle">双小播轮换</h2><div class="seg" id="gn" role="group" aria-label="示例阵容"></div></div>
-      <div class="row adjust"><label for="gt">每晚情绪管理减压</label><input id="gt" type="number" step="1" min="0" max="100" inputmode="numeric" required></div>
+      <p class="helper">示例沿用实时排班中每位队员的行动压力和情绪管理减压值。</p>
       <div id="sumbase"></div>
       <div id="routine"></div>
       <div id="guideTip" class="tip"></div>
@@ -47,8 +43,8 @@
         <h2 data-icon="moon">晚间活动</h2>
         <dl>
           <dt>先核对实际压力</dt><dd>确认白天后，输入事件结算后的压力。推荐会随之更新。</dd>
-          <dt>每晚选择一项活动</dt><dd>情绪管理默认给一人减 56。夜聊大会全员减 10，随机一人额外减 15。奇迹杯胜利给 MVP 减 70，失败给 SVP 减 50。后两项需要先勾选，实际获奖人每晚另填。</dd>
-          <dt>白天约会额外减 20</dt><dd>默认先减压再行动。晨压 60 的队员先约会降到 40，再直播加训练到 90。也可按实际改为行动后结算。</dd>
+          <dt>每晚选择一项活动</dt><dd>情绪管理按所选队员的数值减压，每人默认 56。夜聊大会全员减 10，随机一人额外减 15。奇迹杯胜利给 MVP 减 70，失败给 SVP 减 50。后两项需要先勾选，实际获奖人每晚另填。</dd>
+          <dt>白天约会额外减 20</dt><dd>默认先减压再行动。以默认的直播和训练压力为例，晨压 60 的队员先约会降到 40，再直播加训练到 90。也可按实际改为行动后结算。</dd>
         </dl>
       </section>
       <section class="panel rules">

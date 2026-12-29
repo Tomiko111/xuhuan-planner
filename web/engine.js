@@ -36,7 +36,12 @@ const Engine=(()=>{
     o.lock=null;delete o.preview;return true;
   }
   const masks=[0,1,2,3].map(k=>num.map((v,i)=>v===k?i:-1).filter(i=>i>=0));
-  const allowed=(p,k,rush=false)=>Math.min(k,p.filter(v=>canAct(v,4,rush)).length);
+  // Optional member values override the team's day costs. Old saves keep
+  // their current and projected talk amounts until a member is edited.
+  const liveCost=(o,i)=>o?.sim?.people?.[i]?.liveCost??o?.sim?.liveCost??20;
+  const trainCost=(o,i)=>o?.sim?.people?.[i]?.trainCost??o?.sim?.trainCost??30;
+  const relief=(o,i,future=false)=>o?.sim?.people?.[i]?.relief??(future?o?.nextTalk:o?.talk)??56;
+  const allowed=(p,k,rush=false,o)=>Math.min(k,p.filter((v,i)=>canAct(v,4,rush,o,i)).length);
   const automatic=()=>[-1,-1,-1,-1];
   const initial=()=>({day:1,n:2,p:zeros(),k:1,s:"?",w:0,g:0,need:0,talk:56,nextTalk:56,nextK:1,phase:0,lock:null,pins:automatic(),team:team(),notes:["","","",""],ban:zeros()});
   // -1 is automatic. A manual action uses bit 2 for streaming and the two low bits for training.
@@ -60,18 +65,18 @@ const Engine=(()=>{
   const fullMask=day=>I.reduce((m,i)=>day[i]>=100?m|bits[i]:m,0);
   // Live always happens first. Rush permits a final action to fill the bar,
   // but a full bar cannot start another action (including a training session).
-  function pressure(p,v,rush=false){
+  function pressure(p,v,rush=false,o,i){
     if(v===0)return Math.max(0,p-30);
     if(p>=100)return null;
-    if(v&4)p+=20;
+    if(v&4)p+=liveCost(o,i);
     if(v&3){
       if(p>=100)return null;
-      p+=30;
+      p+=trainCost(o,i);
     }
     return rush?Math.min(100,p):p;
   }
-  function canAct(p,v,rush=false){
-    const result=pressure(p,v,rush);
+  function canAct(p,v,rush=false,o,i){
+    const result=pressure(p,v,rush,o,i);
     return result!==null&&(rush||result<100);
   }
   function rules(o){
@@ -79,14 +84,14 @@ const Engine=(()=>{
     let fixed=0,live=0,training=0,unsafe=0,alreadyFull=0,afterLive=0,available=0;
     for(const i of I){
       const v=pins[i],b=bits[i];
-      if(v<0){if(canAct(o.p[i],4,rush))available++;continue}
+      if(v<0){if(canAct(o.p[i],4,rush,o,i))available++;continue}
       fixed|=b;
       if(v&4)live|=b;
       if(v&3)training|=b;
-      if(!canAct(o.p[i],v,rush)){
+      if(!canAct(o.p[i],v,rush,o,i)){
         unsafe|=b;
         if(o.p[i]>=100)alreadyFull|=b;
-        else if(pressure(o.p[i],v,rush)===null)afterLive|=b;
+        else if(pressure(o.p[i],v,rush,o,i)===null)afterLive|=b;
       }
     }
     const limit=o.sim?.shows?.length?o.sim.limit:o.k;
@@ -118,13 +123,13 @@ const Engine=(()=>{
     const d=typeof value==="number"?value:value.day,r=Math.ceil(d/len),j=d-(r-1)*len;
     return {r,j,day:d+r-1,last:j===len,len};
   }
-  function daytime(p,l,t,rush=false){
-    const x=p.map((v,i)=>pressure(v,(bits[i]&l?4:0)+(bits[i]&t?1:0),rush));
+  function daytime(p,l,t,rush=false,o){
+    const x=p.map((v,i)=>pressure(v,(bits[i]&l?4:0)+(bits[i]&t?1:0),rush,o,i));
     return x.every(value=>value!==null&&(rush||value<100))?x:null;
   }
   function chat(pre,h,amount){return pre.map((v,i)=>i===h?Math.max(0,v-amount):v)}
-  function act(p,L,T,h,amount,flip=0,rush=false){
-    const day=daytime(p,L,T,rush);
+  function act(p,L,T,h,amount,flip=0,rush=false,o){
+    const day=daytime(p,L,T,rush,o);
     if(!day)return null;
     return {L,T,h,day,end:chat(day,h,amount),flip};
   }
@@ -194,31 +199,31 @@ const Engine=(()=>{
     return out;
   }
   function enumerate(p,k,amount,n,f,cb,constraints){
-    const bound=constraints?.fixed||0,sz=constraints?.size??allowed(p,k),skip=banned(f.ban);
+    const bound=constraints?.fixed||0,sz=constraints?.size??allowed(p,k,false,f),skip=banned(f.ban);
     for(const L of masks[sz])for(let T=15;T>=0;T--){
       if((T&skip)||(bound&&((L&bound)!==constraints.live||(T&bound)!==constraints.training)))continue;
-      const day=daytime(p,L,T,canRush(f));
+      const day=daytime(p,L,T,canRush(f),f);
       if(!day)continue;
       const [aw,ag]=gain({L,T},n,f),ct=num[T&core(n)&~bound],peak=Math.max(...day);
       for(let h=0;h<4;h++){
         if(!day[h]&&peak>0)continue;
-        cb({L,T,h,day,end:chat(day,h,amount),flip:0,aw,ag,ct,peak});
+        cb({L,T,h,day,end:chat(day,h,f.sim?relief(f,h,!!f.projected):amount),flip:0,aw,ag,ct,peak});
       }
     }
   }
   function plan(o,nightTarget){
-    const {n,p,k,s,talk:t,nextTalk:u,nextK:k2,need}=o,first=!calendar(o).last, nf={k:k2,s:"?",g:0,w:0,cores:o.cores,ban:o.ban?.map(v=>Math.max(0,v-1))};
+    const {n,p,k,s,talk:t,nextTalk:u,nextK:k2,need}=o,first=!calendar(o).last, nf={sim:o.sim,projected:true,k:k2,s:"?",g:0,w:0,cores:o.cores,ban:o.ban?.map(v=>Math.max(0,v-1))};
     const constraints=rules(o);
     if(constraints.why)return null;
     if(o.phase===1||(!first&&o.lock&&num[o.lock.L]===constraints.size&&aligns(o.lock,o,o.pins))){
       const m=o.lock;
       if(m){
-        const z=act(p,m.L,m.T,m.h,t,m.flip,canRush(o));
+        const z=act(p,m.L,m.T,m.h,relief(o,m.h),m.flip,canRush(o),o);
         if(z&&m.train)z.train=m.train.slice();
         if(z&&!(z.T&banned(o.ban)))return [o.phase===1?resolveNight(o,z,nightTarget):z];
       }
     }
-    if(first&&constraints.size&&k===1&&k2===1&&!banned(o.ban)){
+    if(!o.sim&&first&&constraints.size&&k===1&&k2===1&&!banned(o.ban)){
       const fixed=fixedDays(o);
       if(fixed){
         if(aligns(fixed[0],o,o.pins)&&gain(fixed[0],o,o)[1]+gain(fixed[1],o,nf)[1]+1e-7>=need
@@ -230,10 +235,10 @@ const Engine=(()=>{
       const end=(b||a).end;
       const w=a.aw+(b?b.aw:0),g=a.ag+(b?b.ag:0),ci=a.ct+(b?b.ct:0);
       const cost=Math.min(ci,Math.max(0,Math.ceil((need-g-1e-7)/.75)));
-      const reserve=allowed(end,3),min=Math.min(...end);
+      const reserve=allowed(end,3,false,o),min=Math.min(...end);
       const load=end[0]+end[1]+end[2]+end[3],sq=end[0]**2+end[1]**2+end[2]**2+end[3]**2;
       const q=[b?num[b.L]:0,Math.min(need,g+.75*cost),+(reserve>=1),w-.75*cost,
-        reserve,+(min<=40),num[a.T]+(b?num[b.T]:0),ci-cost,-load,-sq,-Math.max(a.peak,b?b.peak:0),a.aw,num[a.T],-a.peak];
+        reserve,+end.some((v,i)=>canAct(v,5,false,o,i)),num[a.T]+(b?num[b.T]:0),ci-cost,-load,-sq,-Math.max(a.peak,b?b.peak:0),a.aw,num[a.T],-a.peak];
       if(!cmp(q,score))return;
       score=q;
       best=(b?[a,b]:[a]).map(z=>({...z}));
@@ -252,10 +257,10 @@ const Engine=(()=>{
   function evening(o){
     if(o.eve)return o.eve;
     const m=o.lock;
-    return {actual:daytime(o.p,m.L,m.T,canRush(o)),mode:0,target:o.lockedH!==undefined&&m.h!==o.lockedH?m.h:-1,lucky:-1,cupWin:null,cupWho:-1,date:false,pick:-1};
+    return {actual:daytime(o.p,m.L,m.T,canRush(o),o),mode:0,target:o.lockedH!==undefined&&m.h!==o.lockedH?m.h:-1,lucky:-1,cupWin:null,cupWho:-1,date:false,pick:-1};
   }
   function lock(o,arr){
-    const x={...o,phase:1,lock:compact(arr[0]),preview:arr[1]?compact(arr[1]):null,lockedTalk:o.talk,lockedH:arr[0].h};
+    const x={...o,phase:1,lock:compact(arr[0]),preview:arr[1]?compact(arr[1]):null,lockedTalk:o.talk,lockedRelief:I.map(i=>relief(o,i)),lockedH:arr[0].h};
     delete x.eve;x.eve=evening(x);return x;
   }
   const cupKnown=e=>typeof e.cupWin==="boolean"&&I.includes(e.cupWho);
@@ -273,21 +278,23 @@ const Engine=(()=>{
   }
   function resolveNight(o,z,nightTarget){
     const adjusted=I.includes(o.dated)&&!o.before?chat(z.day,o.dated,20):z.day;
-    const e=evening(o),actual=e.actual,ban=nextBan(o,actual,z.day),unchanged=equal(actual,adjusted)&&o.talk===o.lockedTalk&&!e.date;
+    const e=evening(o),actual=e.actual,ban=nextBan(o,actual,z.day);
+    const sameRates=I.every(i=>relief(o,i)===(o.lockedRelief?.[i]??o.lockedTalk));
+    const unchanged=equal(actual,adjusted)&&sameRates&&!e.date;
     const rank=(end,h)=>{
       const sum=end.reduce((x,y)=>x+y,0),sq=end.reduce((x,y)=>x+y*y,0);
       if(lastTraining(o))return [-sum,-Math.max(...end),-sq,+(h===o.lock.h)];
       const rush=canRush(o,1)&&lastTraining(o,1);
-      const eligible=i=>!ban[i]&&canAct(end[i],1,rush);
-      const trainable=I.filter(eligible).length,dual=I.filter(i=>!ban[i]&&canAct(end[i],5,rush)).length;
-      const slots=allowed(end,calendar(o).last?1:o.nextK,rush),coreFree=leaders(o).filter(eligible).length;
-      return [slots,coreFree,trainable-Math.max(0,slots-dual-I.filter(i=>canAct(end[i],4,rush)&&!eligible(i)).length),
+      const eligible=i=>!ban[i]&&canAct(end[i],1,rush,o,i);
+      const trainable=I.filter(eligible).length,dual=I.filter(i=>!ban[i]&&canAct(end[i],5,rush,o,i)).length;
+      const slots=allowed(end,calendar(o).last?1:o.nextK,rush,o),coreFree=leaders(o).filter(eligible).length;
+      return [slots,coreFree,trainable-Math.max(0,slots-dual-I.filter(i=>canAct(end[i],4,rush,o,i)&&!eligible(i)).length),
         -Math.max(...end),-sum,-sq,-leaders(o).reduce((a,i)=>a+end[i],0),+(h===o.lock.h)];
     };
     function best(mode,target=-1,pick=-1,lucky=-1){
       let result;
       for(const h of (mode===1?[-1]:mode===2?[target]:target>=0?[target]:I))for(const d of (!e.date?[-1]:pick>=0?[pick]:I)){
-        const end=settle(actual,o.talk,mode,h,lucky,d,e.cupWin),score=rank(end,h);
+        const end=settle(actual,relief(o,h),mode,h,lucky,d,e.cupWin),score=rank(end,h);
         if(!result||cmp(score,result.score))result={h,d,end,score};
       }
       return result;
@@ -309,7 +316,7 @@ const Engine=(()=>{
     const pending=pendingNight(e);
     const applied=e.mode===2?(cup||best(2,-1,e.pick)):e.mode===1&&group?group:best(0,e.target<0?normal.h:e.target,e.pick);
     const dateAuto=best(e.mode,applied.h,-1,e.lucky).d;
-    const possibilities=group?I.map(i=>settle(actual,o.talk,1,-1,i,applied.d)):[];
+    const possibilities=group?I.map(i=>settle(actual,0,1,-1,i,applied.d)):[];
     return {...z,adjusted,actual,h:applied.h,end:applied.end,dateTarget:applied.d,dateAuto,pending,possibilities,
       advice:{normal,group,cup,cupCases,bestMode},ban,
       same:unchanged&&e.mode===0&&applied.h===o.lock.h};
@@ -321,7 +328,7 @@ const Engine=(()=>{
     if(j){
       next.need=Math.max(0,Math.round((o.need-gain(z,o,o)[1])*1e8)/1e8);
       next.talk=o.nextTalk;next.nextTalk=o.nextTalk;next.k=o.nextK;
-      if(o.preview&&z.same!==false&&o.lockedTalk===o.talk&&o.lockedH===z.h)next.lock=o.preview;
+      if(o.preview&&z.same!==false&&I.every(i=>relief(o,i)===(o.lockedRelief?.[i]??o.lockedTalk))&&o.lockedH===z.h)next.lock=o.preview;
     }
     return next;
   }
@@ -349,16 +356,17 @@ const Engine=(()=>{
       (!("team" in o)||validTeam(o.team,o.forming===true))&&(!("notes" in o)||four(o.notes,v=>line(v,60)))&&
       (o.forming===undefined||(o.forming===true&&o.team?.includes("")&&o.phase===0&&!o.match&&!o.lock))&&
       (!("ban" in o)||four(o.ban,v=>[0,1,2].includes(v)))&&(!("eve" in o)||(o.phase===1&&validEve(o.eve)))&&
+      (o.lockedRelief===undefined||four(o.lockedRelief,v=>Number.isInteger(v)&&v>=0&&v<=100))&&
       [o.talk,o.nextTalk].every(x=>Number.isInteger(x)&&x>=0&&x<=100)&&[o.k,o.nextK].every(x=>[1,2,3].includes(x))&&
       [o.g,o.w,o.need].every(v=>Number.isFinite(v)&&v>=0&&v<=1e6)&&["?","20","11","10","02","01","00"].includes(o.s)&&
       (o.pins==null||(Array.isArray(o.pins)&&o.pins.length===4&&o.pins.every(x=>Number.isInteger(x)&&x>=-1&&x<=7)))&&
       (o.noStream===undefined||typeof o.noStream==="boolean")&&(!o.noStream||(!o.lock?.L&&!o.pins?.some(x=>x>=4)))&&
       (!o.phase||!!o.lock)&&(!o.lock||(ready(o.lock)&&
-        (o.sim?.shows?.length||canRush(o)?num[o.lock.L]<=rules(o).size:num[o.lock.L]===(o.phase?rules(o).size:allowed(o.p,o.k)))&&
-        !!daytime(o.p,o.lock.L,o.lock.T,canRush(o))))&&
+        (o.sim?.shows?.length||canRush(o)?num[o.lock.L]<=rules(o).size:num[o.lock.L]===(o.phase?rules(o).size:allowed(o.p,o.k,false,o)))&&
+        !!daytime(o.p,o.lock.L,o.lock.T,canRush(o),o)))&&
       (!o.phase||(!rules(o).why&&(o.lock.L&rules(o).fixed)===rules(o).live&&(o.lock.T&rules(o).fixed)===rules(o).training&&!(o.lock.flip&rules(o).fixed)))&&
       (!o.preview||ready(o.preview));
   }
-  return {letters,bits,I,core,leaders,isCore,setLeader,remap,num,allowed,finalRound,lastTraining,canRush,canAct,fullMask,banAfter,nextBan,tag,act,span,calendar,pendingNight,cupKnown,chat,initial,advance,gain,plan,after,compact,lock,valid,clean,sample,pair,automatic,actions,rules,kinds,trainingKind,labels,pressure,roster,team,playerName,validTeam,evening,settle,forecast};
+  return {letters,bits,I,core,leaders,isCore,setLeader,remap,num,liveCost,trainCost,relief,allowed,finalRound,lastTraining,canRush,canAct,fullMask,banAfter,nextBan,tag,act,span,calendar,pendingNight,cupKnown,chat,initial,advance,gain,plan,after,compact,lock,valid,clean,sample,pair,automatic,actions,rules,kinds,trainingKind,labels,pressure,roster,team,playerName,validTeam,evening,settle,forecast};
 })();
 if(typeof module!=="undefined")module.exports=Engine;
